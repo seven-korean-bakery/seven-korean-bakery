@@ -2,6 +2,21 @@ import type ko from "./ko";
 
 const en: typeof ko = {
   orderInquiry: {
+    replayNotice:
+      "Test preview. Submit the fixed example, then retry to verify its receipt. The first receipt is deliberately discarded.",
+    sendInquiry: "Send inquiry",
+    sending: "Sending your inquiry. Please keep this page open.",
+    received:
+      "Your inquiry has been received. This is not a confirmed order. Bakery staff will contact you by phone.",
+    reference: "Inquiry reference",
+    unknownOutcome:
+      "We could not verify whether your inquiry was received. Keep this page open and retry the same inquiry below. Do not start another inquiry. If this continues, call the bakery.",
+    serverRejected:
+      "The inquiry was not accepted. Review your details and try again, or call the bakery.",
+    rateLimited:
+      "Too many inquiries are being received. Please wait at least 10 minutes before retrying, or call the bakery.",
+    retryInquiry: "Retry the same inquiry",
+
     title: "Custom Order Inquiry",
     intro:
       "A celebration, an everyday treat, or a small thank-you. Tell us what you have in mind.",

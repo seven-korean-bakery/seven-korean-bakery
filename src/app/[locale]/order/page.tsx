@@ -23,6 +23,9 @@ export default async function OrderPage({
 }: PageProps<"/[locale]/order">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
+  const testReplay =
+    process.env.CF_PAGES === "1" &&
+    process.env.CF_PAGES_BRANCH === "feature/apps-script-integration";
   const content = getContent(locale);
   const copy = content.orderInquiry;
   return (
@@ -37,12 +40,12 @@ export default async function OrderPage({
         <p className="hero-intro">{copy.intro}</p>
         <p className="inquiry-notice">{copy.notice}</p>
         <aside className="inquiry-unavailable" id="inquiry-unavailable">
-          <p>{copy.unavailable}</p>
+          <p>{testReplay ? copy.replayNotice : copy.unavailable}</p>
           <p>
             {copy.contact}: {business.contact.phone}
           </p>
         </aside>
-        <OrderInquiryForm locale={locale} />
+        <OrderInquiryForm locale={locale} testReplay={testReplay} />
       </main>
     </>
   );
