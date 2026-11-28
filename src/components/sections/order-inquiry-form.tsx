@@ -22,7 +22,7 @@ import {
 
 const subscribe = () => () => {};
 
-// No route supplies testReplay. Only a reviewed test host may opt in.
+// Only the separate build-gated replay route supplies testReplay.
 export function OrderInquiryForm({
   locale,
   testReplay,

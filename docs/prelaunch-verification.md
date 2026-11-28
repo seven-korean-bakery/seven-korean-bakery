@@ -48,3 +48,19 @@ See `order-launch.md` for the manual production source installation, notificatio
 - `npm run build -- --webpack` passed compilation, TypeScript, static generation of both locales, and postbuild. Default Turbopack was blocked by a local worker-port permission error; it must be rechecked in the target CI environment. No bundler configuration was changed.
 - Exported Korean and English pages retain disabled submission controls and the honeypot. No Apps Script endpoint appears in their HTML. The local prelaunch harness is not an exported route.
 - Missing worktree-local dependencies were installed with `npm ci --ignore-scripts --offline`; package manifests and lockfile were not changed.
+
+## Editable Safari preview and separate replay routes
+
+The standard `/ko/order` and `/en/order` routes are now editable validation-only forms in every build. Purpose selection and conditional inputs work normally. “Check details” validates locally; submission stays disabled. A `#test=...` fragment or query string cannot activate a submission session on these routes. No new inquiry is sent while testing input, validation, or purpose changes.
+
+The fixed-ID fixtures moved to `/ko/order/replay` and `/en/order/replay`. Only the designated Cloudflare feature Preview build exports these forms; production returns not-found. Replay fields remain intentionally locked and the pinned TEST endpoint fragment is still required. Do not use the replay pages to test editable customer inputs. The existing fixed IDs and retry behavior have not changed.
+
+Manual Safari checklist on the new deployment-specific URL:
+
+1. Open each normal order route (no TEST fragment needed). Type into name, phone and optional email; switch Event, Everyday and Favors.
+2. Check Event Other, allergy details, and Favors lid printing reveal/hide their dependent fields; switching purposes clears irrelevant values.
+3. Click Check details with missing or invalid inputs and confirm translated linked errors and focus. Fill valid synthetic data and confirm the message says nothing was sent.
+4. Confirm the submission button stays disabled and no Apps Script POST appears in Network, including when an old TEST fragment is present.
+5. Use the separate replay routes only for the previously authorized fixed-ID transport checks. Never replace their fixtures with customer information.
+
+Run `node scripts/check-order-export.mjs production` after a normal build and `node scripts/check-order-export.mjs preview` after the designated Preview build to check interactive inputs, disabled submission and replay isolation in both static locale exports.
