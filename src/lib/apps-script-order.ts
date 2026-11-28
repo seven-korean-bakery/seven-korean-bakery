@@ -16,7 +16,7 @@ type CommonPayload = {
   pickupTime: string;
   requests: string;
   allergy: InquiryData["allergy"];
-  website: "";
+  website: string;
 };
 export type AppsScriptPayload = CommonPayload &
   (
@@ -49,6 +49,7 @@ export function prepareAppsScriptOrder(
   language: "ko" | "en",
   today: string,
   uuid: () => string = () => crypto.randomUUID(),
+  website = "",
 ):
   | { success: false; errors: InquiryErrors }
   | { success: true; payload: AppsScriptPayload } {
@@ -88,7 +89,7 @@ export function prepareAppsScriptOrder(
     pickupTime: data.time,
     requests: data.requests,
     allergy: data.allergy,
-    website: "" as const,
+    website,
   };
   let payload: AppsScriptPayload;
   if (data.purpose === "event")

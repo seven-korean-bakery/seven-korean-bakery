@@ -229,3 +229,24 @@ test("HTTP, non-JSON, unreadable, malformed and network responses remain unknown
       { status: "unknown" },
     );
 });
+test("honeypot is passed for every purpose and never treated as a receipt", async () => {
+  for (const sample of samples)
+    for (const locale of ["ko", "en"]) {
+      const mapped = prepareAppsScriptOrder(
+        sample,
+        locale,
+        today,
+        () => id,
+        "trap",
+      );
+      assert.equal(mapped.payload.website, "trap");
+      const result = await createAppsScriptAttempt(mapped.payload).send(
+        endpoint,
+        async (_, options) => {
+          assert.equal(JSON.parse(options.body).website, "trap");
+          return json({ ok: true });
+        },
+      );
+      assert.equal(result.status, "unknown");
+    }
+});

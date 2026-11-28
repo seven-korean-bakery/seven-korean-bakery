@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Apps Script transport diagnostic — local only</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      max-width: 45rem;
+      margin: 2rem auto;
+      padding: 1rem;
+    }
+    label {
+      display: block;
+      margin: 1rem 0;
+    }
+    input:not([type="checkbox"]),
+    textarea,
+    select {
+      box-sizing: border-box;
+      width: 100%;
+      font: inherit;
+      padding: 0.5rem;
+    }
+    button {
+      padding: 0.75rem;
+    }
+    pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  </style>
+  <h1>Apps Script transport diagnostic</h1>
+  <p>
+    This sends a real POST. Only use an isolated test deployment or a reviewed
+    no-write/no-email fixture. Do not enter customer data or secrets. Readable
+    JSON does not prove an order was saved.
+  </p>
+  <form id="probe">
+    <label
+      >Test deployment /exec URL<input id="endpoint" type="url" required
+    /></label>
+    <label
+      >Reviewed safe JSON fixture<textarea
+        id="fixture"
+        rows="5"
+        required
+      ></textarea>
+    </label>
+    <label
+      >Content type<select id="contentType">
+        <option value="text/plain;charset=UTF-8">
+          text/plain (simple request)
+        </option>
+        <option value="application/json">application/json (preflight)</option>
+      </select></label
+    >
+    <label
+      ><input id="safe" type="checkbox" required /> I verified this fixture
+      cannot create a customer order or send an email.</label
+    >
+    <button id="send">Run / retry identical probe</button>
+    <button id="reset" type="button">Start a new probe</button>
+  </form>
+  <pre id="result" role="status" aria-live="polite"></pre>
+  <script type="module">
+    import { createProbe } from "./transport.mjs";
+    const $ = (id) => document.getElementById(id);
+    let probe;
+    $("probe").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      try {
+        probe ??= createProbe(
+          $("endpoint").value.trim(),
+          JSON.parse($("fixture").value),
+        );
+        $("send").disabled = true;
+        $("reset").disabled = true;
+        for (const id of ["endpoint", "fixture", "contentType"])
+          $(id).disabled = true;
+        $("result").textContent = "Checking browser transport…";
+        const result = await probe.send(fetch, $("contentType").value);
+        $("result").textContent = JSON.stringify(
+          { requestId: probe.requestId, ...result },
+          null,
+          2,
+        );
+      } catch {
+        $("result").textContent =
+          "No verified result. Inspect Safari Web Inspector Network and Console. The server may already have processed the request. Retry uses the same UUID; server deduplication must be verified. No automatic retry.";
+      } finally {
+        $("send").disabled = false;
+        $("reset").disabled = false;
+      }
+    });
+    $("reset").addEventListener("click", () => {
+      probe = undefined;
+      for (const id of ["endpoint", "fixture", "contentType"])
+        $(id).disabled = false;
+      $("result").textContent =
+        "New diagnostic prepared. A new UUID will be generated on send.";
+    });
+  </script>
+</html>

@@ -68,6 +68,7 @@ export function OrderInquiryForm({
     () => false,
   );
   const summary = useRef<HTMLDivElement>(null);
+  const honeypot = useRef<HTMLInputElement>(null);
   const change = (field: InquiryField, value: string) => {
     if (session && !session.edit()) return;
     setSubmission({ status: "idle" });
@@ -196,7 +197,14 @@ export function OrderInquiryForm({
           day: "2-digit",
         }).format(new Date());
         if (session) {
-          void finish(session.submit(values, locale, today));
+          void finish(
+            session.submit(
+              values,
+              locale,
+              today,
+              honeypot.current?.value ?? "",
+            ),
+          );
           return;
         }
         const result = parseInquiry(values, today);
@@ -206,6 +214,20 @@ export function OrderInquiryForm({
         // Preview only. No network call, persistence, or simulated submission.
       }}
     >
+      {/* Hidden from layout, keyboard and assistive technology; never required. */}
+      <div hidden aria-hidden="true">
+        <label htmlFor="inquiry-website">{copy.leaveBlank}</label>
+        <input
+          ref={honeypot}
+          id="inquiry-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+          disabled={locked}
+        />
+      </div>
       <p className="inquiry-help">{copy.required}</p>
       <div
         ref={summary}

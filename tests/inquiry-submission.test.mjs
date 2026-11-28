@@ -134,3 +134,26 @@ test("transport exceptions preserve unknown status without automatic retry", asy
   assert.equal((await s.retry()).status, "unknown");
   assert.equal(n, 2);
 });
+test("honeypot reaches wire payload and stays unchanged through uncertain retries", async () => {
+  const captured = [];
+  let sends = 0;
+  const session = createInquirySubmission(
+    (payload) => {
+      captured.push(payload);
+      return {
+        send: async () => {
+          sends++;
+          return { status: "unknown" };
+        },
+      };
+    },
+    () => id,
+  );
+  await session.submit(values, "ko", today, "synthetic-trap");
+  await session.submit(values, "ko", today, "");
+  await session.retry();
+  assert.equal(captured.length, 1);
+  assert.equal(captured[0].website, "synthetic-trap");
+  assert.equal(captured[0].requestId, id);
+  assert.equal(sends, 2);
+});

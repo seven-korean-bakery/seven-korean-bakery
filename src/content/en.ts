@@ -2,6 +2,7 @@ import type ko from "./ko";
 
 const en: typeof ko = {
   orderInquiry: {
+    leaveBlank: "Leave this field blank",
     replayNotice:
       "Test preview. Submit the fixed example, then retry to verify its receipt. The first receipt is deliberately discarded.",
     sendInquiry: "Send inquiry",

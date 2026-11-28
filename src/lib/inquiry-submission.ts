@@ -57,12 +57,23 @@ export function createInquirySubmission(
       state = { status: "idle" };
       return true;
     },
-    submit(values: InquiryValues, language: "ko" | "en", today: string) {
+    submit(
+      values: InquiryValues,
+      language: "ko" | "en",
+      today: string,
+      website = "",
+    ) {
       if (pending) return pending;
       if (state.status === "received" || state.status === "unknown")
         return Promise.resolve(state);
       if (!attempt) {
-        const result = prepareAppsScriptOrder(values, language, today, uuid);
+        const result = prepareAppsScriptOrder(
+          values,
+          language,
+          today,
+          uuid,
+          website,
+        );
         if (!result.success) {
           state = { status: "validation", errors: result.errors };
           return Promise.resolve(state);

@@ -1,5 +1,6 @@
 const ko = {
   orderInquiry: {
+    leaveBlank: "이 항목은 비워 두세요",
     replayNotice:
       "테스트용 양식입니다. 예시 문의를 전송한 뒤 다시 보내 접수를 확인하세요. 첫 번째 응답은 테스트를 위해 표시하지 않습니다.",
     sendInquiry: "문의 보내기",
