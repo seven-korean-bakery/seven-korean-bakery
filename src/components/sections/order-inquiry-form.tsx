@@ -10,24 +10,63 @@ import {
   parseInquiry,
   purposes,
   updateInquiry,
+  type InquiryValues,
   type InquiryField,
   type InquiryErrors,
 } from "@/lib/order-inquiry";
 
+import {
+  type createInquirySubmission,
+  type InquirySubmissionState,
+} from "@/lib/inquiry-submission";
+
 const subscribe = () => () => {};
 
-export function OrderInquiryForm({ locale }: { locale: Locale }) {
+// Only the separate build-gated replay route supplies testReplay.
+export function OrderInquiryForm({
+  locale,
+  testReplay,
+  initialValues,
+  submissionSession = null,
+}: {
+  locale: Locale;
+  testReplay?: boolean;
+  initialValues?: InquiryValues;
+  submissionSession?: ReturnType<typeof createInquirySubmission> | null;
+}) {
   const copy = getContent(locale).orderInquiry;
-  const [values, setValues] = useState(emptyInquiry);
+  const [values, setValues] = useState(() => initialValues ?? emptyInquiry());
   const [errors, setErrors] = useState<InquiryErrors>({});
   const [checked, setChecked] = useState(false);
+  const [session] = useState(() => submissionSession);
+  const [submission, setSubmission] = useState<InquirySubmissionState>({
+    status: "idle",
+  });
+  const locked = ["pending", "unknown", "received"].includes(submission.status);
+  const statusRef = useRef<HTMLDivElement>(null);
+  const finish = async (task: Promise<InquirySubmissionState>) => {
+    setSubmission(session!.getState());
+    const result = await task;
+    setSubmission(result);
+    if (result.status === "validation") {
+      setErrors(result.errors);
+      setChecked(true);
+      requestAnimationFrame(() => summary.current?.focus());
+    } else {
+      setChecked(false);
+      requestAnimationFrame(() => statusRef.current?.focus());
+    }
+  };
   const ready = useSyncExternalStore(
     subscribe,
     () => true,
     () => false,
   );
   const summary = useRef<HTMLDivElement>(null);
+  const honeypot = useRef<HTMLInputElement>(null);
   const change = (field: InquiryField, value: string) => {
+    if (session && !session.edit()) return;
+    setSubmission({ status: "idle" });
     const next = updateInquiry(values, field, value);
     setValues(next);
     setChecked(false);
@@ -63,6 +102,7 @@ export function OrderInquiryForm({ locale }: { locale: Locale }) {
       name,
       value: values[name],
       required: !optional,
+      disabled: testReplay || locked,
       "aria-invalid": !!errors[name],
       "aria-describedby":
         [
@@ -142,7 +182,7 @@ export function OrderInquiryForm({ locale }: { locale: Locale }) {
   return (
     <form
       noValidate
-      aria-describedby="inquiry-unavailable"
+      aria-describedby={session ? undefined : "inquiry-unavailable"}
       onSubmit={(event) => {
         event.preventDefault();
         const today = new Intl.DateTimeFormat("en-CA", {
@@ -151,6 +191,17 @@ export function OrderInquiryForm({ locale }: { locale: Locale }) {
           month: "2-digit",
           day: "2-digit",
         }).format(new Date());
+        if (session) {
+          void finish(
+            session.submit(
+              values,
+              locale,
+              today,
+              honeypot.current?.value ?? "",
+            ),
+          );
+          return;
+        }
         const result = parseInquiry(values, today);
         setErrors(result.success ? {} : result.errors);
         setChecked(true);
@@ -158,6 +209,20 @@ export function OrderInquiryForm({ locale }: { locale: Locale }) {
         // Preview only. No network call, persistence, or simulated submission.
       }}
     >
+      {/* Hidden from layout, keyboard and assistive technology; never required. */}
+      <div hidden aria-hidden="true">
+        <label htmlFor="inquiry-website">{copy.leaveBlank}</label>
+        <input
+          ref={honeypot}
+          id="inquiry-website"
+          name="website"
+          type="text"
+          tabIndex={-1}
+          autoComplete="off"
+          defaultValue=""
+          disabled={locked}
+        />
+      </div>
       <p className="inquiry-help">{copy.required}</p>
       <div
         ref={summary}
@@ -205,6 +270,7 @@ export function OrderInquiryForm({ locale }: { locale: Locale }) {
                 checked={values.purpose === purpose}
                 onChange={() => change("purpose", purpose)}
                 required
+                disabled={testReplay || locked}
                 aria-describedby={errors.purpose ? "purpose-error" : undefined}
               />
               <span>
@@ -284,18 +350,59 @@ export function OrderInquiryForm({ locale }: { locale: Locale }) {
           {field("email", { optional: true })}
         </div>
       </fieldset>
-      <div className="inquiry-actions">
-        <button type="submit" className="button" disabled={!ready}>
-          {copy.check}
-        </button>
-        <button
-          type="button"
-          className="button"
-          disabled
-          aria-describedby="inquiry-unavailable"
+      {session && (
+        <div
+          ref={statusRef}
+          tabIndex={-1}
+          role="status"
+          aria-live="polite"
+          aria-atomic="true"
+          className={submission.status !== "idle" ? "inquiry-summary" : ""}
         >
-          {copy.submit}
+          {submission.status === "pending" && <p>{copy.sending}</p>}
+          {submission.status === "received" && (
+            <>
+              <p>{copy.received}</p>
+              <p>
+                {copy.reference}: {submission.orderId}
+              </p>
+            </>
+          )}
+          {submission.status === "unknown" && <p>{copy.unknownOutcome}</p>}
+          {submission.status === "rejected" && (
+            <p>
+              {submission.code === "RATE_LIMITED"
+                ? copy.rateLimited
+                : copy.serverRejected}
+            </p>
+          )}
+        </div>
+      )}
+      <div className="inquiry-actions">
+        <button type="submit" className="button" disabled={!ready || locked}>
+          {session ? copy.sendInquiry : copy.check}
         </button>
+        {!session && (
+          <button
+            type="button"
+            className="button"
+            disabled
+            aria-describedby="inquiry-unavailable"
+          >
+            {copy.submit}
+          </button>
+        )}
+        {session &&
+          (submission.status === "unknown" ||
+            submission.status === "rejected") && (
+            <button
+              type="button"
+              className="button"
+              onClick={() => void finish(session.retry())}
+            >
+              {copy.retryInquiry}
+            </button>
+          )}
       </div>
     </form>
   );

@@ -1,10 +1,10 @@
+import { ProductionInquiryForm } from "@/components/sections/production-inquiry-form";
+import { resolveProductionLaunch } from "@/lib/production-launch";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getContent } from "@/content";
 import { isLocale } from "@/lib/locales";
-import { business } from "@/lib/business";
-import { SiteHeader } from "@/components/ui/site-header";
-import { OrderInquiryForm } from "@/components/sections/order-inquiry-form";
+import { OrderInquiryPage } from "@/components/sections/order-inquiry-page";
 
 export async function generateMetadata({
   params,
@@ -23,27 +23,17 @@ export default async function OrderPage({
 }: PageProps<"/[locale]/order">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  const content = getContent(locale);
-  const copy = content.orderInquiry;
+  const launch = resolveProductionLaunch({
+    CF_PAGES: process.env.CF_PAGES,
+    CF_PAGES_BRANCH: process.env.CF_PAGES_BRANCH,
+    ORDER_SUBMISSIONS_ENABLED: process.env.ORDER_SUBMISSIONS_ENABLED,
+    ORDER_APPS_SCRIPT_URL: process.env.ORDER_APPS_SCRIPT_URL,
+    ORDER_APPS_SCRIPT_SHA256: process.env.ORDER_APPS_SCRIPT_SHA256,
+    ORDER_PRODUCTION_ORIGIN: process.env.ORDER_PRODUCTION_ORIGIN,
+  });
   return (
-    <>
-      <a className="skip-link" href="#main-content">
-        {content.skipToContent}
-      </a>
-      <SiteHeader locale={locale} />
-      <main id="main-content" className="section-shell inquiry-page">
-        <p className="eyebrow">{content.siteTitle}</p>
-        <h1>{copy.title}</h1>
-        <p className="hero-intro">{copy.intro}</p>
-        <p className="inquiry-notice">{copy.notice}</p>
-        <aside className="inquiry-unavailable" id="inquiry-unavailable">
-          <p>{copy.unavailable}</p>
-          <p>
-            {copy.contact}: {business.contact.phone}
-          </p>
-        </aside>
-        <OrderInquiryForm locale={locale} />
-      </main>
-    </>
+    <OrderInquiryPage locale={locale} launch={!!launch}>
+      <ProductionInquiryForm locale={locale} config={launch} />
+    </OrderInquiryPage>
   );
 }

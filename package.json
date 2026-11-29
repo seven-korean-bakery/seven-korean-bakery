@@ -11,7 +11,8 @@
     "lint": "eslint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "test:inquiry": "node --test tests/order-inquiry.test.mjs"
+    "test:inquiry": "node --test tests/order-inquiry.test.mjs",
+    "test:integration": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "next": "16.3.8",
