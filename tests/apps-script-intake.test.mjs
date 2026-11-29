@@ -4,7 +4,7 @@ import vm from "node:vm";
 import { readFileSync } from "node:fs";
 
 const source = readFileSync(
-  new URL("../apps-script/Intake.gs", import.meta.url),
+  new URL("../apps-script/Code.gs", import.meta.url),
   "utf8",
 );
 function harness() {
@@ -100,7 +100,10 @@ function harness() {
       error: (...args) => logs.push(args),
     },
   });
+  const stubs = { json_: ctx.json_, normalizeOrder_: ctx.normalizeOrder_ };
   vm.runInContext(source, ctx);
+  Object.assign(ctx, stubs);
+  rows[0] = Array.from(vm.runInContext("HEADERS", ctx));
   return {
     rows,
     flags,
@@ -205,27 +208,14 @@ test("missing owner leaves Pending; replay and notification retry cannot send em
   assert.equal(h.rows[1].length, 28);
   assert.equal(h.rows[1][12], "New");
 });
-test("consolidated Code.gs contains the tested intake functions without duplicate declarations", () => {
-  const fullSource = readFileSync(
-    new URL("../apps-script/Code.gs", import.meta.url),
-    "utf8",
-  );
+test("production Code.gs is standalone and contains no test diagnostics or sample writers", () => {
   const full = vm.createContext({});
-  const patch = vm.createContext({});
-  vm.runInContext(fullSource, full);
-  vm.runInContext(source, patch);
-  const names = [...fullSource.matchAll(/^function (\w+)/gm)].map((m) => m[1]);
+  vm.runInContext(source, full);
+  const names = [...source.matchAll(/^function (\w+)/gm)].map((m) => m[1]);
   assert.equal(names.length, new Set(names).size);
-  for (const name of [
-    "doPost",
-    "validDate_",
-    "intakeSheet_",
-    "reserveIntakeSlot_",
-    "saveInquiry_",
-    "sendNotificationForId_",
-  ]) {
-    assert.equal(full[name].toString(), patch[name].toString(), name);
-  }
   assert.equal(vm.runInContext("HEADERS.length", full), 28);
   assert.equal(vm.runInContext("INTAKE_LIMIT.count", full), 20);
+  assert.equal(full.testDoPost, undefined);
+  assert.equal(full.testReadyEmailPreview, undefined);
+  assert.ok(!source.includes("1Nx2DSX"));
 });

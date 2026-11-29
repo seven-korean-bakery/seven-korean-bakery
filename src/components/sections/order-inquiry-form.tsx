@@ -10,13 +10,13 @@ import {
   parseInquiry,
   purposes,
   updateInquiry,
+  type InquiryValues,
   type InquiryField,
   type InquiryErrors,
 } from "@/lib/order-inquiry";
 
-import { replayFixture, previewReplay } from "@/lib/preview-replay";
 import {
-  createInquirySubmission,
+  type createInquirySubmission,
   type InquirySubmissionState,
 } from "@/lib/inquiry-submission";
 
@@ -26,24 +26,19 @@ const subscribe = () => () => {};
 export function OrderInquiryForm({
   locale,
   testReplay,
+  initialValues,
+  submissionSession = null,
 }: {
   locale: Locale;
   testReplay?: boolean;
+  initialValues?: InquiryValues;
+  submissionSession?: ReturnType<typeof createInquirySubmission> | null;
 }) {
   const copy = getContent(locale).orderInquiry;
-  const [values, setValues] = useState(() =>
-    testReplay ? replayFixture(locale).values : emptyInquiry(),
-  );
+  const [values, setValues] = useState(() => initialValues ?? emptyInquiry());
   const [errors, setErrors] = useState<InquiryErrors>({});
   const [checked, setChecked] = useState(false);
-  const [session] = useState(() =>
-    testReplay
-      ? createInquirySubmission(
-          (payload) => previewReplay(payload, locale),
-          () => replayFixture(locale).requestId,
-        )
-      : null,
-  );
+  const [session] = useState(() => submissionSession);
   const [submission, setSubmission] = useState<InquirySubmissionState>({
     status: "idle",
   });

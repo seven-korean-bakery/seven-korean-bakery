@@ -1,3 +1,4 @@
+import { ReplayInquiryForm } from "@/components/sections/replay-inquiry-form";
 import { notFound } from "next/navigation";
 import { isLocale } from "@/lib/locales";
 import { OrderInquiryPage } from "@/components/sections/order-inquiry-page";
@@ -17,5 +18,9 @@ export default async function ReplayPage({
     })
   )
     notFound();
-  return <OrderInquiryPage locale={locale} testReplay />;
+  return (
+    <OrderInquiryPage locale={locale} testReplay>
+      <ReplayInquiryForm locale={locale} />
+    </OrderInquiryPage>
+  );
 }

@@ -24,7 +24,7 @@ The ignored evidence image is `.env.prelaunch-browser-evidence.local.jpg`. The l
 
 The available browser is not signed in to Google Sheets; native Safari automation timed out. HTTP receipts do not independently prove exact sheet row counts or private Script Properties.
 
-Paste `apps-script/TestPrelaunchReadOnly.gs` into a separate TEST editor file and run `diagnosePrelaunchInquiryReadOnly`. It checks the TEST spreadsheet ID before any further reads. It does not call application functions or write cells/properties, acquire locks, install triggers, or send mail. Expected:
+Paste `tests/apps-script/TestPrelaunchReadOnly.gs` into a separate TEST editor file and run `diagnosePrelaunchInquiryReadOnly`. It checks the TEST spreadsheet ID before any further reads. It does not call application functions or write cells/properties, acquire locks, install triggers, or send mail. Expected:
 
 - `binding: TEST_MATCH`, `exactMatches: 1`.
 - `orderStatus: New`, `notificationStatus: Pending`, `readyMarkersEmpty: true`.
@@ -39,11 +39,11 @@ The actual local English and Korean forms were opened and their required-field e
 
 Native Safari needs a manual recheck. The attempted Cloudflare alias `feature-apps-script-integration.seven-korean-bakery.pages.dev` returned Deployment Not Found; obtain the actual active preview URL before claiming hosted re-verification. No new preview was deployed. Production enablement and full editable-customer UI remain separate, unapproved release work.
 
-See `order-launch.md` for the manual production source installation, notification review, versioning and rollback checklist. Use consolidated Code.gs alone, not both Code.gs and Intake.gs.
+See `order-launch.md` for the manual production source installation, notification review, versioning and rollback checklist. Install only apps-script/Code.gs; TEST editor helpers live under tests/apps-script/.
 
 ## Local validation results
 
-- 40 automated tests passed, including honeypot payload/retry coverage and consolidated Code.gs/Intake.gs function consistency.
+- 40 automated tests passed, including honeypot payload/retry coverage and standalone Code.gs integrity.
 - ESLint, repository Prettier check, diagnostic JavaScript formatting and git whitespace checks passed.
 - `npm run build -- --webpack` passed compilation, TypeScript, static generation of both locales, and postbuild. Default Turbopack was blocked by a local worker-port permission error; it must be rechecked in the target CI environment. No bundler configuration was changed.
 - Exported Korean and English pages retain disabled submission controls and the honeypot. No Apps Script endpoint appears in their HTML. The local prelaunch harness is not an exported route.

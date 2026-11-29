@@ -1,10 +1,6 @@
-/**
- * 7 Korean Bakery — complete A–AB application with reviewed intake patch.
- * Install as the ONLY application .gs file in the TEST project.
- * Remove old Intake.gs / duplicate application functions after backing them up
- * outside the project. TestDiagnostics.gs may remain as a separate file.
- * Save and run the read-only diagnostic before publishing a new TEST version.
- * OWNER_EMAIL stays absent in TEST. No triggers are installed by saving this file.
+/** Sole production installation file. See docs/order-launch.md.
+ * No TEST diagnostics or sample-order writers belong in the production project.
+ * Saving source does not install triggers or update the deployed web app.
  */
 const CONFIG = Object.freeze({
   ordersSheet: "Orders",
@@ -467,20 +463,6 @@ function installReadyRetryTrigger() {
   if (!exists)
     ScriptApp.newTrigger(handler).timeBased().everyMinutes(10).create();
 }
-function testReadyEmailPreview() {
-  const sample = Array(HEADERS.length).fill("");
-  sample[2] = "TEST CUSTOMER";
-  sample[5] = "Songpyeon";
-  sample[6] = "2";
-  sample[7] = "2026-12-01";
-  sample[11] = "either";
-  sample[17] = "items";
-  sample[27] = "Bakery pickup";
-  const mail = readyMailText_(sample);
-  if (!mail.subject || !mail.body.includes("TEST CUSTOMER"))
-    throw new Error("PREVIEW_FAILED");
-  console.log("READY_EMAIL_PREVIEW_OK");
-}
 // STAFF-ONLY recovery after checking sent mail. Never clears Z.
 function requeueReadyEmailForSelectedRow() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(),
@@ -506,38 +488,6 @@ function requeueReadyEmailForSelectedRow() {
   )
     throw new Error("NOT_ELIGIBLE_FOR_MANUAL_REQUEUE");
   sheet.getRange(row, 27).setValue("Failed");
-}
-
-// Explicit manual write test. Adds a row and can email OWNER_EMAIL.
-// Do not run while diagnosing installation or checking read-only configuration.
-function testDoPost() {
-  const pickupDate = Utilities.formatDate(
-    new Date(Date.now() + 2 * 86400000),
-    CONFIG.timezone,
-    "yyyy-MM-dd",
-  );
-  const sample = {
-    requestId: Utilities.getUuid(),
-    orderPurpose: "favors",
-    customerName: "TEST CUSTOMER",
-    phone: "604-555-0100",
-    email: "",
-    language: "ko",
-    contactMethod: "",
-    pickupDate,
-    pickupTime: "11:00",
-    requests: "TEST ONLY — not a real customer",
-    allergy: { status: "no" },
-    favors: {
-      quantity: 10,
-      budget: "8-10",
-      printing: { choice: "yes", message: "감사합니다" },
-    },
-    website: "",
-  };
-  console.log(
-    doPost({ postData: { contents: JSON.stringify(sample) } }).getContent(),
-  );
 }
 
 // Complete intake implementation.

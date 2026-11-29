@@ -1,3 +1,5 @@
+import { ProductionInquiryForm } from "@/components/sections/production-inquiry-form";
+import { resolveProductionLaunch } from "@/lib/production-launch";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getContent } from "@/content";
@@ -21,7 +23,17 @@ export default async function OrderPage({
 }: PageProps<"/[locale]/order">) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
-  // Customer interaction testing never creates a submission session.
-  // Query strings and TEST endpoint fragments cannot enable sending here.
-  return <OrderInquiryPage locale={locale} />;
+  const launch = resolveProductionLaunch({
+    CF_PAGES: process.env.CF_PAGES,
+    CF_PAGES_BRANCH: process.env.CF_PAGES_BRANCH,
+    ORDER_SUBMISSIONS_ENABLED: process.env.ORDER_SUBMISSIONS_ENABLED,
+    ORDER_APPS_SCRIPT_URL: process.env.ORDER_APPS_SCRIPT_URL,
+    ORDER_APPS_SCRIPT_SHA256: process.env.ORDER_APPS_SCRIPT_SHA256,
+    ORDER_PRODUCTION_ORIGIN: process.env.ORDER_PRODUCTION_ORIGIN,
+  });
+  return (
+    <OrderInquiryPage locale={locale} launch={!!launch}>
+      <ProductionInquiryForm locale={locale} config={launch} />
+    </OrderInquiryPage>
+  );
 }
